@@ -11,6 +11,7 @@ delete process.env.SMTP_HOST;
 
 const test = require('node:test');
 const assert = require('node:assert');
+const net = require('net');
 const { app } = require('../server');
 delete process.env.SMTP_HOST;
 const { getDb } = require('../src/db/db');
@@ -45,6 +46,41 @@ async function csrfFrom(jar, urlPath) {
   return { csrf: m ? m[1] : '', body: r.text, status: r.status };
 }
 
+// Minimal in-process SMTP sink. It accepts a single message and records the raw
+// DATA so tests can recover the emailed 6-digit code without touching the app.
+function startSmtpSink() {
+  return new Promise((resolve) => {
+    const messages = [];
+    const server = net.createServer((socket) => {
+      let buffer = '';
+      let inData = false;
+      let data = '';
+      socket.write('220 test-smtp\r\n');
+      socket.on('error', () => {});
+      socket.on('data', (chunk) => {
+        buffer += chunk.toString('utf8');
+        let idx;
+        while ((idx = buffer.indexOf('\r\n')) !== -1) {
+          const line = buffer.slice(0, idx);
+          buffer = buffer.slice(idx + 2);
+          if (inData) {
+            if (line === '.') { inData = false; messages.push(data); data = ''; socket.write('250 OK\r\n'); }
+            else { data += line + '\n'; }
+            continue;
+          }
+          const cmd = line.toUpperCase();
+          if (cmd.startsWith('EHLO') || cmd.startsWith('HELO')) socket.write('250 test-smtp\r\n');
+          else if (cmd.startsWith('MAIL FROM') || cmd.startsWith('RCPT TO') || cmd.startsWith('RSET')) socket.write('250 OK\r\n');
+          else if (cmd.startsWith('DATA')) { inData = true; socket.write('354 End data with <CR><LF>.<CR><LF>\r\n'); }
+          else if (cmd.startsWith('QUIT')) { socket.write('221 Bye\r\n'); socket.end(); }
+          else socket.write('250 OK\r\n');
+        }
+      });
+    });
+    server.listen(0, '127.0.0.1', () => resolve({ server, messages, port: server.address().port }));
+  });
+}
+
 test.before(async () => {
   await require('../src/db/migrate').migrate();
   const db = await getDb();
@@ -52,6 +88,8 @@ test.before(async () => {
     ['admin1', 'admin1@example.com', await hashPassword(P1)]);
   await db.run('INSERT INTO admins(username,email,password_hash) VALUES(?,?,?)',
     ['admin2', 'admin2@example.com', await hashPassword(P1)]);
+  await db.run('INSERT INTO admins(username,email,password_hash) VALUES(?,?,?)',
+    ['admin3', 'admin3@example.com', await hashPassword(P1)]);
   await new Promise((resolve) => { server = app.listen(0, '127.0.0.1', resolve); });
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -155,35 +193,100 @@ test('OTP reset changes the password and invalidates old sessions', async () => 
   assert.ok(reuse.status >= 400);
 });
 
-test('change-password rejects a wrong current password and keeps the session valid on success', async () => {
+test('dashboard change-password cannot set a password directly and never changes it without a verified code', async () => {
+  delete process.env.SMTP_HOST;
+  const db = await getDb();
+  const before = (await db.get('SELECT password_hash FROM admins WHERE username=?', ['admin3'])).password_hash;
+
   const jar = newJar();
   const { csrf } = await csrfFrom(jar, '/dashboard-admin/login');
-  await req(jar, 'POST', '/dashboard-admin/login', { username: 'admin1', password: P2, _csrf: csrf });
-  // Grab the in-page CSRF token for API calls.
-  const dash = await req(jar, 'GET', '/dashboard-admin');
-  const meta = /name="csrf-token" content="([^"]*)"/.exec(dash.text);
-  const token = meta ? meta[1] : '';
-  assert.ok(token.length > 0);
+  const login = await req(jar, 'POST', '/dashboard-admin/login', { username: 'admin3', password: P1, _csrf: csrf });
+  assert.match(login.location, /\/dashboard-admin$/);
 
-  const bad = await fetch(base + '/dashboard-admin/change-password', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', cookie: jar.cookie, 'x-csrf-token': token },
-    body: JSON.stringify({ current: 'wrong', next: 'Another-Strong-4!' }),
-    redirect: 'manual',
-  });
-  assert.strictEqual(bad.status, 400);
+  // The page must not offer a current-password / new-password form at all.
+  const page = await req(jar, 'GET', '/dashboard-admin/password');
+  assert.strictEqual(page.status, 200);
+  assert.doesNotMatch(page.text, /name="current"/);
+  assert.doesNotMatch(page.text, /name="next"/);
 
-  const good = await fetch(base + '/dashboard-admin/change-password', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', cookie: jar.cookie, 'x-csrf-token': token },
-    body: JSON.stringify({ current: P2, next: 'Another-Strong-4!' }),
-    redirect: 'manual',
-  });
-  assert.strictEqual(good.status, 200);
+  const token = /name="csrf-token" content="([^"]*)"/.exec(page.text)[1];
+  // SMTP is unconfigured, so the trigger reports the problem and changes nothing.
+  const r = await req(jar, 'POST', '/dashboard-admin/change-password', { _csrf: token });
+  assert.strictEqual(r.status, 302);
+  assert.match(r.location, /\/dashboard-admin\/password$/);
 
-  // This session should still work (its version was refreshed).
-  const dash2 = await req(jar, 'GET', '/dashboard-admin');
-  assert.strictEqual(dash2.status, 200);
+  const after = (await db.get('SELECT password_hash FROM admins WHERE username=?', ['admin3'])).password_hash;
+  assert.strictEqual(after, before);
+});
+
+test('dashboard change-password uses the same emailed OTP flow and only changes after verification', async () => {
+  const sink = await startSmtpSink();
+  const saved = { host: process.env.SMTP_HOST, port: process.env.SMTP_PORT, from: process.env.SMTP_FROM };
+  process.env.SMTP_HOST = '127.0.0.1';
+  process.env.SMTP_PORT = String(sink.port);
+  process.env.SMTP_FROM = 'no-reply@test.local';
+  try {
+    const db = await getDb();
+    const before = (await db.get('SELECT password_hash FROM admins WHERE username=?', ['admin3'])).password_hash;
+
+    const jar = newJar();
+    const { csrf } = await csrfFrom(jar, '/dashboard-admin/login');
+    const login = await req(jar, 'POST', '/dashboard-admin/login', { username: 'admin3', password: P1, _csrf: csrf });
+    assert.match(login.location, /\/dashboard-admin$/);
+
+    const page = await req(jar, 'GET', '/dashboard-admin/password');
+    const token = /name="csrf-token" content="([^"]*)"/.exec(page.text)[1];
+
+    // Selecting "Change Password" emails a single-use code and sends us to /reset.
+    const trigger = await req(jar, 'POST', '/dashboard-admin/change-password', { _csrf: token });
+    assert.strictEqual(trigger.status, 302);
+    assert.match(trigger.location, /\/dashboard-admin\/reset$/);
+
+    // Requesting the code must not have altered the stored password.
+    const afterTrigger = (await db.get('SELECT password_hash FROM admins WHERE username=?', ['admin3'])).password_hash;
+    assert.strictEqual(afterTrigger, before);
+
+    const resetPage = await req(jar, 'GET', '/dashboard-admin/reset');
+    assert.doesNotMatch(resetPage.text, /token=/);
+
+    const mail = sink.messages.join('\n');
+    assert.match(mail, /admin3@example\.com/);
+    const code = /code is:\s*(\d{6})/.exec(mail);
+    assert.ok(code && code[1], 'a 6-digit verification code should have been emailed');
+
+    const rcsrf = /name="_csrf" value="([^"]*)"/.exec(resetPage.text)[1];
+    const done = await req(jar, 'POST', '/dashboard-admin/reset', { code: code[1], password: P2, confirm: P2, _csrf: rcsrf });
+    assert.strictEqual(done.status, 200);
+    assert.match(done.text, /Password updated/i);
+
+    // The dashboard session is invalidated after the change.
+    const oldDash = await req(jar, 'GET', '/dashboard-admin');
+    assert.strictEqual(oldDash.status, 302);
+    assert.match(oldDash.location, /\/dashboard-admin\/login/);
+
+    // Old password no longer works; the new one does.
+    const jarOld = newJar();
+    const { csrf: co } = await csrfFrom(jarOld, '/dashboard-admin/login');
+    const oldTry = await req(jarOld, 'POST', '/dashboard-admin/login', { username: 'admin3', password: P1, _csrf: co });
+    assert.match(oldTry.location, /\/dashboard-admin\/login/);
+
+    const jarNew = newJar();
+    const { csrf: cn } = await csrfFrom(jarNew, '/dashboard-admin/login');
+    const newTry = await req(jarNew, 'POST', '/dashboard-admin/login', { username: 'admin3', password: P2, _csrf: cn });
+    assert.match(newTry.location, /\/dashboard-admin$/);
+
+    // The emailed code is single-use.
+    const jar2 = newJar();
+    const reset2 = await req(jar2, 'GET', '/dashboard-admin/reset');
+    const rc2 = /name="_csrf" value="([^"]*)"/.exec(reset2.text)[1];
+    const reuse = await req(jar2, 'POST', '/dashboard-admin/reset', { code: code[1], password: 'Sup3r-Reset-9!', confirm: 'Sup3r-Reset-9!', _csrf: rc2 });
+    assert.ok(reuse.status >= 400);
+  } finally {
+    if (saved.host === undefined) delete process.env.SMTP_HOST; else process.env.SMTP_HOST = saved.host;
+    if (saved.port === undefined) delete process.env.SMTP_PORT; else process.env.SMTP_PORT = saved.port;
+    if (saved.from === undefined) delete process.env.SMTP_FROM; else process.env.SMTP_FROM = saved.from;
+    sink.server.close();
+  }
 });
 
 test('optional 2FA can be enabled and is then enforced at login', async () => {

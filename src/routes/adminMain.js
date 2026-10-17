@@ -500,7 +500,10 @@ router.get('/audit',async(req,res,next)=>{
   await renderAdmin(res,'audit',{title:'Audit Logs',logs},'audit');}catch(e){next(e);}
 });
 router.get('/password',async(req,res,next)=>{
-  try{await renderAdmin(res,'password',{title:'Change Password'},'password');}catch(e){next(e);}
+  try{
+    const {isConfigured}=require('../utils/email');
+    await renderAdmin(res,'password',{title:'Change Password',emailReady:isConfigured()},'password');
+  }catch(e){next(e);}
 });
 
 // ---------------------------------------------------------------- security (2FA)

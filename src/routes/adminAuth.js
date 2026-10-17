@@ -179,7 +179,11 @@ function forgotView(req, args) {
 // Sends a reset link + code to the administrator's configured email address.
 // The email is never entered by the user and never displayed, so this page
 // cannot be used to discover or change which address receives the reset.
-async function issueAdminReset(req) {
+//
+// When `adminId` is supplied (a signed-in admin changing their own password
+// from the dashboard) the code is sent to that exact account; otherwise the
+// configured ADMIN_EMAIL / first active admin is used, unchanged.
+async function issueAdminReset(req, adminId = null) {
   if (!emailConfigured()) {
     return { status: 503, error: EMAIL_ENV_HINT };
   }
@@ -188,12 +192,18 @@ async function issueAdminReset(req) {
   try {
     const db = await getDb();
     let admin = null;
-    const configuredEmail = process.env.ADMIN_EMAIL;
-    if (configuredEmail) {
-      admin = await db.get('SELECT * FROM admins WHERE email=? AND is_active=1', [configuredEmail]);
-    }
-    if (!admin) {
-      admin = await db.get('SELECT * FROM admins WHERE is_active=1 ORDER BY id LIMIT 1');
+    if (adminId != null) {
+      admin = await db.get('SELECT * FROM admins WHERE id=? AND is_active=1', [adminId]);
+      if (!admin) return { status: 401, error: 'Your session is no longer valid. Please sign in again.' };
+      if (!admin.email) return { status: 400, error: 'This account has no email address configured, so a verification code cannot be sent.' };
+    } else {
+      const configuredEmail = process.env.ADMIN_EMAIL;
+      if (configuredEmail) {
+        admin = await db.get('SELECT * FROM admins WHERE email=? AND is_active=1', [configuredEmail]);
+      }
+      if (!admin) {
+        admin = await db.get('SELECT * FROM admins WHERE is_active=1 ORDER BY id LIMIT 1');
+      }
     }
     if (admin && admin.email) {
       const { code } = await createReset(db, admin.id);
@@ -290,28 +300,23 @@ router.post('/reset', sensitiveLimiter, async (req, res, next) => {
 });
 
 // ---------------------------------------------------------------- change password (logged in)
+// The dashboard never accepts a new password directly. "Change Password"
+// triggers the exact same single-use, emailed 6-digit verification-code flow as
+// "Forgot Password" (issueAdminReset above); the password itself is only ever
+// replaced through POST /reset. This keeps a single authentication path.
 router.post('/change-password', sensitiveLimiter, async (req, res, next) => {
   try {
-    if (!req.session || !req.session.adminId) return res.status(401).json({ error: 'Unauthorized' });
-    const { current, next: newPassword } = req.body || {};
-    const db = await getDb();
-    const admin = await db.get('SELECT * FROM admins WHERE id=?', [req.session.adminId]);
-    if (!admin || Number(admin.is_active) === 0) return res.status(401).json({ error: 'Unauthorized' });
-    if (Number(req.session.adminVersion || 0) !== Number(admin.session_version || 0)) {
-      return res.status(401).json({ error: 'Session expired. Please sign in again.' });
+    if (!req.session || !req.session.adminId) return res.redirect('/dashboard-admin/login');
+    const result = await issueAdminReset(req, req.session.adminId);
+    if (result.error) {
+      req.session.flash = { type: 'danger', msg: result.error };
+      return res.redirect('/dashboard-admin/password');
     }
-    const ok = await verifyPassword(current || '', admin.password_hash);
-    if (!ok) return res.status(400).json({ error: 'Current password is incorrect.' });
-    const issues = passwordIssues(newPassword, { username: admin.username, email: admin.email, minLength: 8 });
-    if (issues.length) return res.status(400).json({ error: 'Your new password must ' + issues.join(', ') + '.' });
-
-    const hash = await hashPassword(newPassword);
-    await db.run('UPDATE admins SET password_hash=?, password_changed_at=datetime(\'now\') WHERE id=?', [hash, admin.id]);
-    // Invalidate every other session; keep this one signed in.
-    const newVersion = await invalidateAdminSessions(db, admin.id);
-    req.session.adminVersion = newVersion;
-    await db.run('INSERT INTO audit_logs(admin_id,action,entity,details,ip) VALUES(?,?,?,?,?)', [admin.id, 'password_change', 'admins', 'changed', ipOf(req)]);
-    res.json({ ok: true });
+    req.session.flash = {
+      type: 'info',
+      msg: 'For your security, enter the 6-digit code just emailed to the administrator address, then choose a new password.',
+    };
+    res.redirect('/dashboard-admin/reset');
   } catch (e) { next(e); }
 });
 

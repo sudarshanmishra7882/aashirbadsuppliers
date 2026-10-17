@@ -5,6 +5,7 @@ const {getDb}=require('../db/db');
 const {renderAdmin}=require('../utils/render');
 const {requireAdmin}=require('../middleware/auth');
 const {slugify}=require('../utils/helpers');
+const {saveImage}=require('../utils/storage');
 const {updateOrderStatus}=require('../services/orderService');
 const router=express.Router();
 router.use(requireAdmin);
@@ -48,8 +49,7 @@ async function audit(db,req,action,entity,entityId,details){
     [req.session.adminId,action,entity,entityId==null?null:String(entityId),details||null,ipOf(req)]);
 }
 
-const storage=multer.diskStorage({destination:path.join(__dirname,'../../uploads'),filename:(r,f,cb)=>cb(null,Date.now()+'-'+f.originalname.replace(/[^a-zA-Z0-9.\-_]/g,'_'))});
-const upload=multer({storage,limits:{fileSize:5*1024*1024},fileFilter:(r,f,cb)=>{if(f.mimetype.startsWith('image/'))cb(null,true);else cb(new Error('Only images allowed'));}});
+const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:5*1024*1024},fileFilter:(r,f,cb)=>{if(f.mimetype.startsWith('image/'))cb(null,true);else cb(new Error('Only images allowed'));}});
 
 // ---------------------------------------------------------------- dashboard
 router.get('/',async(req,res,next)=>{
@@ -115,7 +115,11 @@ router.post('/products',upload.single('image'),async(req,res,next)=>{
     const skuVal=sku?sku.trim():null;
     if(skuVal){const ex=await db.get('SELECT id FROM products WHERE sku=?',[skuVal]);if(ex){ flash(req,'danger','That SKU is already used by another product.'); return res.redirect('/dashboard-admin/products'); }}
     const slug=slugify(name)+'-'+Date.now().toString(36);
-    const imgPath=req.file?'/uploads/'+req.file.filename:null;
+    let imgPath=null;
+    if(req.file){
+      try{ imgPath=await saveImage(req.file); }
+      catch(err){ flash(req,'danger','Image upload failed: '+err.message); return res.redirect('/dashboard-admin/products'); }
+    }
     const r=await db.run('INSERT INTO products(slug,name,sku,description,price,stock,category_id,min_order_qty,qty_increment,low_stock_threshold,is_featured,is_active,image) VALUES(?,?,?,?,?,?,?,?,?,?,?,1,?)',
       [slug,name.trim(),skuVal,description||'',numOr(price,0),stock?intOr(stock,0):null,category_id||null,intOr(min_order_qty,1),intOr(qty_increment,1),low_stock_threshold?intOr(low_stock_threshold,null):null,bool(req.body.is_featured),imgPath]);
     const pid=r.lastID;
@@ -133,7 +137,11 @@ router.post('/products/:id/update',upload.single('image'),async(req,res,next)=>{
     if(!name||name.trim().length<2){ flash(req,'danger','Product name is required.'); return res.redirect('/dashboard-admin/products'); }
     const tierCheck=parseTiersInput(req.body.tiers);
     if(tierCheck.error){ flash(req,'danger',tierCheck.error); return res.redirect('/dashboard-admin/products'); }
-    const imgPath=req.file?'/uploads/'+req.file.filename:null;
+    let imgPath=null;
+    if(req.file){
+      try{ imgPath=await saveImage(req.file); }
+      catch(err){ flash(req,'danger','Image upload failed: '+err.message); return res.redirect('/dashboard-admin/products'); }
+    }
     if(imgPath){
       await db.run("UPDATE products SET name=?,sku=?,description=?,price=?,stock=?,category_id=?,min_order_qty=?,qty_increment=?,low_stock_threshold=?,is_featured=?,is_active=?,image=?,updated_at=datetime('now') WHERE id=?",
         [name.trim(),sku?sku.trim():null,description||'',numOr(price,0),stock?intOr(stock,0):null,category_id||null,intOr(min_order_qty,1),intOr(qty_increment,1),low_stock_threshold?intOr(low_stock_threshold,null):null,bool(req.body.is_featured),bool(req.body.is_active),imgPath,id]);

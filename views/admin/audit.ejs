@@ -1,0 +1,12 @@
+<h4>Audit Logs</h4>
+<div class="card"><div class="table-responsive">
+<table class="table table-sm mb-0">
+<thead class="table-light"><tr><th>Time</th><th>Admin</th><th>Action</th><th>Entity</th><th>Details</th><th>IP</th></tr></thead>
+<tbody>
+<% (logs||[]).forEach(l=>{ %>
+<tr><td class="small"><%= l.created_at %></td><td><%= l.username||'-' %></td><td><%= l.action %></td><td class="small"><%= l.entity||'' %></td><td class="small"><%= l.details||'' %></td><td class="small"><%= l.ip||'' %></td></tr>
+<% }) %>
+<% if(!logs||!logs.length){ %><tr><td colspan="6" class="text-center text-muted p-3">No logs</td></tr><% } %>
+</tbody>
+</table>
+</div></div>

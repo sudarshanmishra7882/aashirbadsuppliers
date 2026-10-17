@@ -1,0 +1,75 @@
+<div class="container py-3">
+  <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/">Home</a></li><li class="breadcrumb-item"><a href="/cart">Cart</a></li><li class="breadcrumb-item active">Checkout</li></ol></nav>
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0">Checkout</h4>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="/cart" class="btn btn-outline-secondary btn-sm rounded-pill"><i class="fa fa-arrow-left me-1"></i>Back to Cart</a>
+      <a href="/" class="btn btn-outline-secondary btn-sm rounded-pill"><i class="fa fa-home me-1"></i>Back to Home</a>
+    </div>
+  </div>
+  <% if(!items || items.length===0){ %>
+    <div class="alert alert-warning">Cart is empty. <a href="/shop">Shop now</a> or <a href="/">return to the homepage</a>.</div>
+  <% } else { %>
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="card">
+        <div class="card-header fw-bold">Customer Information</div>
+        <div class="card-body">
+          <form method="POST" action="/checkout" id="checkoutForm">
+            <div class="row g-2">
+              <div class="col-md-6"><label class="form-label">Full Name *</label><input name="name" required class="form-control" value="<%= form.name||'' %>"></div>
+              <div class="col-md-6"><label class="form-label">Primary Phone *</label><input name="phone" required class="form-control" pattern="[0-9+\-\s()]{7,20}" title="Enter a valid phone number, e.g. 98XXXXXXXX or +977 98XXXXXXXX" placeholder="98XXXXXXXX or +977 98XXXXXXXX" value="<%= form.phone||'' %>"></div>
+              <div class="col-md-6"><label class="form-label">Secondary Phone</label><input name="phone2" class="form-control" pattern="[0-9+\-\s()]{7,20}" title="Enter a valid phone number" value="<%= form.phone2||'' %>"></div>
+              <div class="col-md-6"><label class="form-label">Email (optional)</label><input name="email" type="email" class="form-control" value="<%= form.email||'' %>"></div>
+              <div class="col-12"><label class="form-label">Street Address *</label><input name="address" required class="form-control" value="<%= form.address||'' %>"></div>
+              <div class="col-md-6"><label class="form-label">City *</label><input name="city" required class="form-control" value="<%= form.city||'' %>"></div>
+              <div class="col-md-6">
+                <label class="form-label">Delivery Area</label>
+                <select name="deliveryArea" class="form-select">
+                  <% deliveryAreas.forEach(a=>{ %><option value="<%= a.id %>" data-fee="<%= a.fee %>" <%= String(form.deliveryArea)===String(a.id)?'selected':'' %>><%= a.name %> (Rs <%= a.fee %>)</option><% }) %>
+                </select>
+              </div>
+              <div class="col-12"><label class="form-label">Landmark (optional)</label><input name="landmark" class="form-control" value="<%= form.landmark||'' %>"></div>
+              <div class="col-12">
+                <label class="form-label">Payment Method</label>
+                <select name="paymentMethod" class="form-select">
+                  <option value="cod" <%= form.paymentMethod==='cod'?'selected':'' %>>Cash on Delivery</option>
+                  <option value="advance" <%= form.paymentMethod==='advance'?'selected':'' %>>Advance Payment</option>
+                  <option value="online" <%= form.paymentMethod==='online'?'selected':'' %>>Online Payment (if configured)</option>
+                </select>
+                <div class="small text-muted mt-1">COD policy: <%= settings.cod_enabled==='1' ? (settings.cod_advance_required==='1' ? 'Advance '+settings.cod_advance_percent+'% required' : 'Full COD allowed') : 'COD disabled - advance required' %></div>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Promo Code (optional)</label>
+                <input name="promoCode" class="form-control" value="<%= form.promoCode||'' %>">
+              </div>
+            </div>
+            <% if(error){ %><div class="alert alert-danger mt-3"><%= error %></div><% } %>
+            <button class="btn btn-primary w-100 rounded-pill mt-3">Review Order</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card">
+        <div class="card-header fw-bold">Order Preview</div>
+        <div class="card-body">
+          <% items.forEach(it=>{ %>
+            <div class="d-flex justify-content-between small"><span><%= it.product.name %> x <%= it.qty %></span><span>₨ <%= Number(it.lineTotal).toFixed(2) %></span></div>
+          <% }) %>
+          <hr>
+          <div class="d-flex justify-content-between"><span>Subtotal</span><span>₨ <%= Number(subtotal).toFixed(2) %></span></div>
+          <div class="d-flex justify-content-between text-muted small"><span>Delivery</span><span id="feePreview">select area</span></div>
+          <div class="d-flex justify-content-between fw-bold"><span>Total</span><span>₨ <%= Number(subtotal).toFixed(2) %></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <% } %>
+</div>
+<script>
+  document.querySelector('select[name=deliveryArea]')?.addEventListener('change',e=>{
+    const fee=e.target.selectedOptions[0].dataset.fee;
+    document.getElementById('feePreview').textContent='₨ '+fee;
+  });
+</script>

@@ -1,0 +1,11 @@
+<div class="container py-3" style="max-width:900px">
+  <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/">Home</a></li><li class="breadcrumb-item active"><%= page.title %></li></ol></nav>
+  <h3 class="mb-3"><%= page.title %></h3>
+  <div class="border rounded bg-white p-4 content-page">
+    <%- page.body %>
+  </div>
+  <div class="d-flex flex-wrap gap-2 mt-3">
+    <a href="/" class="btn btn-outline-secondary rounded-pill"><i class="fa fa-home me-1"></i>Back to Home</a>
+    <a href="/shop" class="btn btn-outline-primary rounded-pill"><i class="fa fa-shopping-bag me-1"></i>Continue Shopping</a>
+  </div>
+</div>

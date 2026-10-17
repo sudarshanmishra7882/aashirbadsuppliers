@@ -1,0 +1,54 @@
+<div class="container py-3">
+  <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/">Home</a></li><li class="breadcrumb-item"><a href="/shop">Products</a></li><li class="breadcrumb-item active"><%= product.name %></li></ol></nav>
+  <div class="row g-4">
+    <div class="col-md-6">
+      <% if(product.image){ %>
+        <img src="<%= product.image.replace('../','/') %>" class="img-fluid border rounded bg-light p-3" style="max-height:420px;object-fit:contain;width:100%" alt="<%= product.name %>">
+      <% } else { %>
+        <div class="border rounded bg-light d-flex align-items-center justify-content-center" style="height:420px"><i class="fa fa-image fa-4x text-muted"></i></div>
+      <% } %>
+      <% if(product.images && product.images.length){ %>
+        <div class="d-flex gap-2 mt-2 flex-wrap">
+          <% product.images.forEach(img=>{ %><img src="<%= img.image_path.replace('../','/') %>" style="width:80px;height:80px;object-fit:cover" class="border rounded"><% }) %>
+        </div>
+      <% } %>
+    </div>
+    <div class="col-md-6">
+      <h3><%= product.name %></h3>
+      <div class="text-muted small mb-2">SKU: <%= product.sku||'-' %> | Category: <%= product.category_name||'-' %></div>
+      <div class="price fs-4 mb-2">₨ <%= Number(product.price).toFixed(2) %></div>
+      <% if(product.compare_price){ %><div class="text-muted text-decoration-line-through">Was ₨ <%= Number(product.compare_price).toFixed(2) %></div><% } %>
+      <div class="mb-2">
+        <span class="badge bg-light text-dark border">Stock: <%= product.stock===null?'Unlimited':product.stock %></span>
+        <span class="badge bg-light text-dark border">Min qty: <%= product.min_order_qty %></span>
+        <span class="badge bg-light text-dark border">Step: <%= product.qty_increment %></span>
+        <% if(product.stock!==null && product.stock>0 && product.stock<=(product.low_stock_threshold||5)){ %><span class="badge bg-warning text-dark">Low stock</span><% } %>
+        <% if(product.stock===0){ %><span class="badge bg-danger">Out of stock</span><% } %>
+      </div>
+      <% if(product.tiers && product.tiers.length){ %>
+        <div class="card mb-3">
+          <div class="card-header py-1 small fw-bold">Wholesale Tiered Pricing</div>
+          <ul class="list-group list-group-flush small">
+            <li class="list-group-item">1 - <%= (product.tiers[0].min_qty-1) %> : ₨ <%= Number(product.price).toFixed(2) %></li>
+            <% product.tiers.forEach(t=>{ %><li class="list-group-item"><%= t.min_qty %>+ : ₨ <%= Number(t.price).toFixed(2) %></li><% }) %>
+          </ul>
+        </div>
+      <% } %>
+      <p class="small"><%= product.description||'' %></p>
+      <form method="POST" action="/api/cart/add" class="d-flex gap-2 align-items-center">
+        <input type="hidden" name="productId" value="<%= product.id %>">
+        <label class="fw-bold small">Qty</label>
+        <input type="number" name="qty" value="<%= product.min_order_qty %>" min="<%= product.min_order_qty %>" step="<%= product.qty_increment %>" class="form-control" style="max-width:120px" <%= product.stock===0?'disabled':'' %>>
+        <button class="btn btn-primary rounded-pill px-4" <%= product.stock===0?'disabled':'' %>><i class="fa fa-shopping-cart"></i> Add to Cart</button>
+      </form>
+      <div class="mt-3 small text-muted">
+        <i class="fa fa-info-circle"></i> Prices are revalidated at checkout. Wholesale increments enforced.
+      </div>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <a href="/shop" class="btn btn-outline-primary rounded-pill"><i class="fa fa-arrow-left me-1"></i>Back to Products</a>
+        <a href="/cart" class="btn btn-outline-secondary rounded-pill"><i class="fa fa-shopping-cart me-1"></i>View Cart</a>
+        <a href="/" class="btn btn-outline-secondary rounded-pill"><i class="fa fa-home me-1"></i>Back to Home</a>
+      </div>
+    </div>
+  </div>
+</div>

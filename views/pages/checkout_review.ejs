@@ -1,0 +1,50 @@
+<div class="container py-3">
+  <h4>Review & Confirm Order</h4>
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="card">
+        <div class="card-header fw-bold">Customer Details</div>
+        <div class="card-body small">
+          <div><strong><%= customer.name %></strong></div>
+          <div>Phone: <%= customer.phone %> <%= customer.phone2 ? '/ '+customer.phone2 : '' %></div>
+          <% if(customer.email){ %><div>Email: <%= customer.email %></div><% } %>
+          <div>Address: <%= customer.address %>, <%= customer.city %> <%= customer.landmark? '('+customer.landmark+')':'' %></div>
+          <div>Delivery Area: <%= deliveryArea.name %> (Fee ₨ <%= deliveryArea.fee %>)</div>
+          <div>Payment: <%= paymentMethod %></div>
+          <% if(promo){ %><div>Promo: <%= promo.code %> (-₨ <%= Number(discount).toFixed(2) %>)</div><% } %>
+        </div>
+      </div>
+      <div class="card mt-3">
+        <div class="card-header fw-bold">Store Policies</div>
+        <div class="card-body small text-muted">
+          <p>Cash on Delivery may require advance payment per store policy. Orders can be cancelled while pending/confirmed. Shipped/delivered orders require admin review.</p>
+          <p><a href="/cancellation" target="_blank">Cancellation & Return Policy</a> | <a href="/shipping" target="_blank">Shipping Policy</a></p>
+        </div>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <a href="/checkout" class="btn btn-outline-secondary rounded-pill">Go Back &amp; Edit</a>
+        <form method="POST" action="/checkout/confirm" class="flex-grow-1">
+          <input type="hidden" name="idempotencyKey" value="<%= idempotencyKey %>">
+          <button class="btn btn-primary w-100 rounded-pill">Confirm &amp; Place Order</button>
+        </form>
+      </div>
+      <div class="mt-2"><a href="/" class="btn btn-link btn-sm p-0"><i class="fa fa-home me-1"></i>Back to Home</a></div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card">
+        <div class="card-header fw-bold">Order Summary</div>
+        <div class="card-body">
+          <% items.forEach(it=>{ %>
+            <div class="d-flex justify-content-between small mb-1"><span><%= it.product.name %> (<%= it.product.sku %>) x <%= it.qty %> @ ₨<%= Number(it.unitPrice).toFixed(2) %></span><span>₨ <%= Number(it.lineTotal).toFixed(2) %></span></div>
+          <% }) %>
+          <hr>
+          <div class="d-flex justify-content-between"><span>Subtotal</span><span>₨ <%= Number(subtotal).toFixed(2) %></span></div>
+          <div class="d-flex justify-content-between"><span>Delivery</span><span>₨ <%= Number(deliveryFee).toFixed(2) %></span></div>
+          <% if(discount>0){ %><div class="d-flex justify-content-between text-success"><span>Discount</span><span>-₨ <%= Number(discount).toFixed(2) %></span></div><% } %>
+          <hr>
+          <div class="d-flex justify-content-between fw-bold fs-5"><span>Total</span><span>₨ <%= Number(total).toFixed(2) %></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

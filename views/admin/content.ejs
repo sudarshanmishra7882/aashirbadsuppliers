@@ -1,0 +1,12 @@
+<h4>Content Pages</h4>
+<div class="card"><div class="table-responsive">
+<table class="table table-sm mb-0">
+<thead class="table-light"><tr><th>Slug</th><th>Title</th><th>Updated</th><th></th></tr></thead>
+<tbody>
+<% (pages||[]).forEach(p=>{ %>
+<tr><td><%= p.slug %></td><td><%= p.title %></td><td class="small"><%= p.updated_at||p.created_at %></td><td><a href="/dashboard-admin/content/<%= p.slug %>" class="btn btn-sm btn-outline-primary">Edit</a></td></tr>
+<% }) %>
+<% if(!pages||!pages.length){ %><tr><td colspan="4" class="text-center text-muted p-3">No pages</td></tr><% } %>
+</tbody>
+</table>
+</div></div>

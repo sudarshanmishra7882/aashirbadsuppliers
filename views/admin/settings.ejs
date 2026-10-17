@@ -1,0 +1,51 @@
+<h4>Store Settings</h4>
+<form method="POST" action="/dashboard-admin/settings">
+<% const s=settings||{}; %>
+<div class="card mb-3"><div class="card-header fw-bold"><i class="fa fa-store me-2"></i>Store &amp; Contact</div><div class="card-body">
+  <div class="row g-3">
+    <div class="col-md-6"><label class="form-label">Store Name</label><input name="store_name" value="<%= s.store_name||'' %>" class="form-control"></div>
+    <div class="col-md-6"><label class="form-label">Tagline</label><input name="store_tagline" value="<%= s.store_tagline||'' %>" class="form-control"></div>
+    <div class="col-md-4"><label class="form-label">Phone</label><input name="store_phone" value="<%= s.store_phone||'' %>" class="form-control"></div>
+    <div class="col-md-4"><label class="form-label">Email</label><input name="store_email" value="<%= s.store_email||'' %>" class="form-control"></div>
+    <div class="col-md-4"><label class="form-label">Address</label><input name="store_address" value="<%= s.store_address||'' %>" class="form-control"></div>
+    <div class="col-md-4"><label class="form-label">Contact Phone (shown to customers)</label><input name="contact_phone" value="<%= s.contact_phone||'' %>" class="form-control"></div>
+    <div class="col-md-4"><label class="form-label">Contact Email</label><input name="contact_email" value="<%= s.contact_email||'' %>" class="form-control"></div>
+    <div class="col-md-4"><label class="form-label">WhatsApp Number (with country code)</label><input name="whatsapp_number" value="<%= s.whatsapp_number||'' %>" class="form-control" placeholder="9779856064200"></div>
+    <div class="col-md-6"><label class="form-label">Facebook Page URL</label><input name="facebook_url" value="<%= s.facebook_url||'' %>" class="form-control"></div>
+    <div class="col-md-3"><label class="form-label">Currency Code</label><input name="currency" value="<%= s.currency||'NPR' %>" class="form-control"></div>
+    <div class="col-md-3"><label class="form-label">Currency Symbol</label><input name="currency_symbol" value="<%= s.currency_symbol||'₨' %>" class="form-control"></div>
+  </div>
+</div></div>
+
+<div class="card mb-3"><div class="card-header fw-bold"><i class="fa fa-truck me-2"></i>Delivery</div><div class="card-body">
+  <div class="row g-3">
+    <div class="col-md-4"><label class="form-label">Default Delivery Fee (Rs)</label><input name="default_delivery_fee" type="number" step="0.01" value="<%= s.default_delivery_fee||'0' %>" class="form-control"></div>
+    <div class="col-md-4"><label class="form-label">Free Delivery Above (Rs, 0 = never)</label><input name="free_delivery_above" type="number" step="0.01" value="<%= s.free_delivery_above||'0' %>" class="form-control"></div>
+    <div class="col-md-4"><label class="form-label">Low Stock Threshold (default)</label><input name="low_stock_threshold" type="number" value="<%= s.low_stock_threshold||'5' %>" class="form-control"></div>
+  </div>
+  <div class="form-text mt-2">Per-area delivery charges are managed under <a href="/dashboard-admin/shipping">Delivery Areas</a>.</div>
+</div></div>
+
+<div class="card mb-3"><div class="card-header fw-bold"><i class="fa fa-money me-2"></i>Payment &amp; COD</div><div class="card-body">
+  <div class="row g-3">
+    <div class="col-md-3"><label class="form-label">Cash on Delivery</label><select name="cod_enabled" class="form-select"><option value="1" <%= s.cod_enabled==='1'?'selected':'' %>>Enabled</option><option value="0" <%= s.cod_enabled==='0'?'selected':'' %>>Disabled</option></select></div>
+    <div class="col-md-3"><label class="form-label">Full COD Allowed</label><select name="cod_full_enabled" class="form-select"><option value="1" <%= s.cod_full_enabled==='1'?'selected':'' %>>Yes</option><option value="0" <%= s.cod_full_enabled==='0'?'selected':'' %>>No</option></select></div>
+    <div class="col-md-3"><label class="form-label">Advance Required</label><select name="cod_advance_required" class="form-select"><option value="0" <%= s.cod_advance_required!=='1'?'selected':'' %>>No</option><option value="1" <%= s.cod_advance_required==='1'?'selected':'' %>>Yes</option></select></div>
+    <div class="col-md-3"><label class="form-label">Advance Percent (%)</label><input name="cod_advance_percent" type="number" value="<%= s.cod_advance_percent||'0' %>" class="form-control"></div>
+    <div class="col-md-3"><label class="form-label">Minimum COD Order (Rs)</label><input name="cod_min_order" type="number" step="0.01" value="<%= s.cod_min_order||'0' %>" class="form-control"></div>
+    <div class="col-md-9"><label class="form-label">Payment Instructions (shown at checkout)</label><input name="payment_instructions" value="<%= s.payment_instructions||'' %>" class="form-control"></div>
+    <div class="col-12"><label class="form-label">Order Note</label><input name="order_note" value="<%= s.order_note||'' %>" class="form-control"></div>
+  </div>
+</div></div>
+
+<div class="card mb-3"><div class="card-header fw-bold"><i class="fa fa-cogs me-2"></i>Order Rules</div><div class="card-body">
+  <div class="row g-3">
+    <div class="col-md-4"><label class="form-label">Deduct Stock</label><select name="inventory_decrement" class="form-select"><option value="on_order" <%= s.inventory_decrement==='on_order'?'selected':'' %>>When order is placed</option><option value="on_delivery" <%= s.inventory_decrement==='on_delivery'?'selected':'' %>>When order is delivered</option></select></div>
+    <div class="col-md-4"><label class="form-label">Cancellation Window (hours)</label><input name="cancellation_window_hours" type="number" value="<%= s.cancellation_window_hours||'24' %>" class="form-control"></div>
+    <div class="col-12"><label class="form-label">Cancellation Policy Summary</label><textarea name="cancellation_policy" class="form-control" rows="2"><%= s.cancellation_policy||'' %></textarea></div>
+  </div>
+</div></div>
+
+<button class="btn btn-primary btn-lg"><i class="fa fa-save me-1"></i> Save Settings</button>
+<a href="/dashboard-admin/content" class="btn btn-outline-secondary btn-lg ms-2">Edit Content Pages</a>
+</form>

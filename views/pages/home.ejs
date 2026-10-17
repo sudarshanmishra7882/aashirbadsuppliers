@@ -1,0 +1,79 @@
+<div class="hero py-5">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-lg-6">
+        <h1 class="display-6 fw-bold">Trusted Baby Products at Wholesale Prices</h1>
+        <p class="lead">We help families and retailers access trusted baby products at the best prices across Nepal.</p>
+        <a href="/shop" class="btn btn-light btn-lg rounded-pill px-4">Shop Now</a>
+        <a href="/track" class="btn btn-outline-light btn-lg rounded-pill px-4 ms-2">Track Order</a>
+      </div>
+      <div class="col-lg-6 text-center d-none d-lg-block">
+        <img src="/images/web_image_website_1_logo_Aashirbad-20Suppliers.webp" alt="Aashirbad" style="max-width:280px;filter:brightness(0) invert(1)">
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Featured Products</h4>
+    <a href="/shop" class="btn btn-sm btn-outline-primary rounded-pill">View All</a>
+  </div>
+  <div class="row g-3">
+    <% products.forEach(p=>{ %>
+      <div class="col-6 col-md-4 col-lg-3">
+        <div class="card product-card h-100">
+          <a href="/product/<%= p.slug %>">
+            <% if(p.image){ %>
+              <img src="<%= p.image.replace('../','/') %>" class="card-img-top" style="height:180px;object-fit:contain;background:#f8f9fa" alt="<%= p.name %>">
+            <% } else { %>
+              <div class="card-img-top d-flex align-items-center justify-content-center" style="height:180px;background:#f8f9fa"><i class="fa fa-image fa-2x text-muted"></i></div>
+            <% } %>
+          </a>
+          <div class="card-body d-flex flex-column">
+            <h6 class="card-title mb-1"><a href="/product/<%= p.slug %>" class="text-decoration-none text-dark"><%= p.name %></a></h6>
+            <div class="small text-muted mb-1"><%= p.category_name||'' %></div>
+            <% if(p.is_featured){ %><span class="badge badge-wholesale mb-1 align-self-start">Wholesale</span><% } %>
+            <div class="price mb-2">₨ <%= Number(p.price).toFixed(2) %></div>
+            <div class="small text-muted mb-2">Min qty: <%= p.min_order_qty %> | Stock: <%= p.stock %> <%= p.stock<= (p.low_stock_threshold||5) ? '⚠️ Low' : '' %></div>
+            <form method="POST" action="/api/cart/add" class="mt-auto d-flex gap-1">
+              <input type="hidden" name="productId" value="<%= p.id %>">
+              <input type="number" name="qty" value="<%= p.min_order_qty %>" min="<%= p.min_order_qty %>" step="<%= p.qty_increment %>" class="form-control form-control-sm" style="max-width:80px">
+              <button class="btn btn-primary btn-sm flex-grow-1">Add to Cart</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+
+  <div class="row g-3 mt-4">
+    <div class="col-md-4">
+      <div class="card h-100 border-0 shadow-sm">
+        <div class="card-body text-center">
+          <i class="fa fa-truck fa-2x text-primary mb-2"></i>
+          <h6>Nationwide Delivery</h6>
+          <p class="small text-muted">Inside & Outside Valley delivery options</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100 border-0 shadow-sm">
+        <div class="card-body text-center">
+          <i class="fa fa-money fa-2x text-success mb-2"></i>
+          <h6>Cash on Delivery</h6>
+          <p class="small text-muted">Pay on delivery or advance as per policy</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100 border-0 shadow-sm">
+        <div class="card-body text-center">
+          <i class="fa fa-shield fa-2x text-warning mb-2"></i>
+          <h6>Trusted Wholesale</h6>
+          <p class="small text-muted">Genuine products, tiered wholesale pricing</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

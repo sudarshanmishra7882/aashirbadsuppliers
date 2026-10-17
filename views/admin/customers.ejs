@@ -1,0 +1,12 @@
+<h4>Customers (by phone)</h4>
+<div class="card"><div class="table-responsive">
+<table class="table table-sm mb-0">
+<thead class="table-light"><tr><th>Name</th><th>Phone</th><th>Email</th><th>City</th><th>Orders</th><th>Total Spent</th><th>Last Order</th><th></th></tr></thead>
+<tbody>
+<% (customers||[]).forEach(c=>{ %>
+<tr><td><%= c.customer_name %></td><td><%= c.customer_phone %></td><td class="small"><%= c.customer_email||'-' %></td><td><%= c.customer_city||'-' %></td><td><%= c.orders %></td><td>Rs <%= Number(c.totalSpent||0).toFixed(2) %></td><td class="small"><%= c.lastOrder %></td><td><a href="/dashboard-admin/customers/<%= c.customer_phone %>" class="btn btn-sm btn-outline-primary">View</a></td></tr>
+<% }) %>
+<% if(!customers||!customers.length){ %><tr><td colspan="8" class="text-center text-muted p-3">No customers</td></tr><% } %>
+</tbody>
+</table>
+</div></div>

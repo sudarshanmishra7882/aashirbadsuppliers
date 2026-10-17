@@ -1,0 +1,189 @@
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h4 class="mb-0">Products</h4>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal"><i class="fa fa-plus me-1"></i> Add Product</button>
+</div>
+
+<form class="card p-2 mb-3 d-flex flex-row gap-2 flex-wrap align-items-center" method="GET" action="/dashboard-admin/products" id="productFilter">
+  <input name="q" id="pf_q" value="<%= q||'' %>" placeholder="Search by name or SKU" class="form-control" style="max-width:260px">
+  <select name="category" class="form-select" style="max-width:200px" onchange="this.form.submit()">
+    <option value="">All categories</option>
+    <% (categories||[]).forEach(c=>{ %><option value="<%= c.slug %>" <%= category===c.slug?'selected':'' %>><%= c.name %></option><% }) %>
+  </select>
+  <select name="status" class="form-select" style="max-width:190px" onchange="this.form.submit()">
+    <option value="">All products</option>
+    <option value="active" <%= status==='active'?'selected':'' %>>Active</option>
+    <option value="inactive" <%= status==='inactive'?'selected':'' %>>Inactive</option>
+    <option value="hidden" <%= status==='hidden'?'selected':'' %>>Hidden</option>
+    <option value="archived" <%= status==='archived'?'selected':'' %>>Archived</option>
+    <option value="out" <%= status==='out'?'selected':'' %>>Out of stock</option>
+    <option value="low" <%= status==='low'?'selected':'' %>>Low stock</option>
+  </select>
+  <button class="btn btn-primary">Filter</button>
+  <a href="/dashboard-admin/products" class="btn btn-outline-secondary">Reset</a>
+  <span class="ms-auto small text-muted"><%= (products||[]).length %> shown</span>
+</form>
+<script>
+  (function(){ var q=document.getElementById('pf_q'); if(q){ var t; q.addEventListener('input',function(){ clearTimeout(t); t=setTimeout(function(){ q.form.submit(); },500); }); } })();
+</script>
+
+<div class="card mb-3"><div class="table-responsive">
+<table class="table table-sm align-middle mb-0">
+<thead class="table-light"><tr><th></th><th>Name</th><th>SKU</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
+<tbody>
+<% (products||[]).forEach(p=>{ %>
+<tr>
+<td style="width:56px"><% if(p.image){ %><img src="<%= p.image.replace('../','/') %>" style="width:44px;height:44px;object-fit:contain;background:#f8f9fa" class="border rounded"><% } else { %><span class="text-muted"><i class="fa fa-image"></i></span><% } %></td>
+<td><strong><%= p.name %></strong><% if(p.is_featured){ %><span class="badge bg-warning text-dark ms-1">Featured</span><% } %><div class="small text-muted"><%= p.catName||'No category' %></div></td>
+<td class="small"><%= p.sku||'-' %></td>
+<td>₨ <%= Number(p.price).toFixed(2) %></td>
+<td><%= p.stock==null?'∞':p.stock %> <% if(p.stock!=null && p.low_stock_threshold!=null && p.stock<=p.low_stock_threshold){ %><span class="badge bg-warning text-dark">Low</span><% } %></td>
+<td><%= p.is_archived?'<span class="badge bg-dark">Archived</span>':(p.is_hidden?'<span class="badge bg-secondary">Hidden</span>':(p.is_active?'<span class="badge bg-success">Active</span>':'<span class="badge bg-secondary">Inactive</span>')) %></td>
+<td class="d-flex gap-1 flex-wrap">
+<button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#edit-<%= p.id %>">Edit</button>
+<form method="POST" action="/dashboard-admin/products/<%= p.id %>/duplicate"><button class="btn btn-sm btn-outline-secondary" title="Duplicate">Copy</button></form>
+<% if(p.is_archived){ %>
+<form method="POST" action="/dashboard-admin/products/<%= p.id %>/restore"><button class="btn btn-sm btn-outline-success" title="Restore product">Restore</button></form>
+<% } else if(p.is_hidden || !p.is_active){ %>
+<form method="POST" action="/dashboard-admin/products/<%= p.id %>/show"><button class="btn btn-sm btn-outline-success" title="Show product">Show</button></form>
+<form method="POST" action="/dashboard-admin/products/<%= p.id %>/archive" onsubmit="return confirm('Archive this product?')"><button class="btn btn-sm btn-outline-warning" title="Archive">Archive</button></form>
+<% } else { %>
+<form method="POST" action="/dashboard-admin/products/<%= p.id %>/hide"><button class="btn btn-sm btn-outline-warning" title="Hide from storefront">Hide</button></form>
+<form method="POST" action="/dashboard-admin/products/<%= p.id %>/archive" onsubmit="return confirm('Archive this product?')"><button class="btn btn-sm btn-outline-dark" title="Archive">Archive</button></form>
+<% } %>
+<form method="POST" action="/dashboard-admin/products/<%= p.id %>/delete" onsubmit="return confirm('Delete this product permanently? This cannot be undone.')"><button class="btn btn-sm btn-outline-danger">Delete</button></form>
+</td>
+</tr>
+<% }) %>
+<% if(!products||products.length===0){ %><tr><td colspan="7" class="text-center text-muted p-4">No products found. <a href="/dashboard-admin/products">Clear filters</a></td></tr><% } %>
+</tbody>
+</table>
+</div></div>
+
+<% for(const p of (products||[])){ let pTiers=[]; try{ pTiers=JSON.parse(p.tiersJson||'[]'); }catch(e){ pTiers=[]; } %>
+<div class="modal fade" id="edit-<%= p.id %>" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content">
+<form method="POST" action="/dashboard-admin/products/<%= p.id %>/update" enctype="multipart/form-data">
+<div class="modal-header"><h6>Edit Product</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+<div class="modal-body">
+  <div class="row g-3">
+    <div class="col-md-8">
+      <label class="form-label">Product Name *</label>
+      <input name="name" value="<%= p.name %>" class="form-control" required>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">SKU</label>
+      <input name="sku" value="<%= p.sku||'' %>" class="form-control" placeholder="e.g. SKU-001">
+    </div>
+    <div class="col-12">
+      <label class="form-label">Description</label>
+      <textarea name="description" class="form-control" rows="2"><%= p.description||'' %></textarea>
+    </div>
+    <div class="col-md-3"><label class="form-label">Price (Rs) *</label><input name="price" type="number" step="0.01" value="<%= p.price %>" class="form-control" required></div>
+    <div class="col-md-3"><label class="form-label">Stock (blank = unlimited)</label><input name="stock" type="number" value="<%= p.stock==null?'':p.stock %>" class="form-control"></div>
+    <div class="col-md-3"><label class="form-label">Min Order Qty</label><input name="min_order_qty" type="number" value="<%= p.min_order_qty %>" class="form-control"></div>
+    <div class="col-md-3"><label class="form-label">Qty Step</label><input name="qty_increment" type="number" value="<%= p.qty_increment %>" class="form-control"></div>
+    <div class="col-md-4"><label class="form-label">Low Stock Alert At</label><input name="low_stock_threshold" type="number" value="<%= p.low_stock_threshold==null?'':p.low_stock_threshold %>" class="form-control"></div>
+    <div class="col-md-4"><label class="form-label">Category</label>
+      <select name="category_id" class="form-select"><option value="">-- none --</option><% (categories||[]).forEach(c=>{ %><option value="<%= c.id %>" <%= String(c.id)===String(p.category_id)?'selected':'' %>><%= c.name %></option><% }) %></select>
+    </div>
+    <div class="col-md-4"><label class="form-label">Product Image</label><input type="file" name="image" accept="image/*" class="form-control">
+      <% if(p.image){ %><div class="small text-muted mt-1">Current: <img src="<%= p.image.replace('../','/') %>" style="height:32px" class="border rounded"></div><% } %>
+    </div>
+    <div class="col-12">
+      <%- await include('_bulk_pricing', { tiers: pTiers, uid: 'edit-'+p.id }) %>
+    </div>
+    <div class="col-md-6"><div class="form-check"><input class="form-check-input" type="checkbox" name="is_featured" value="1" <%= p.is_featured?'checked':'' %>><label class="form-check-label">Show as Featured on homepage</label></div></div>
+    <div class="col-md-6"><div class="form-check"><input class="form-check-input" type="checkbox" name="is_active" value="1" <%= p.is_active?'checked':'' %>><label class="form-check-label">Active (visible in store)</label></div></div>
+  </div>
+</div><div class="modal-footer"><button class="btn btn-primary">Save Changes</button></div>
+</form></div></div></div>
+<% } %>
+
+<div class="modal fade" id="addModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content">
+<form method="POST" action="/dashboard-admin/products" enctype="multipart/form-data">
+<div class="modal-header"><h6>Add Product</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+<div class="modal-body">
+  <div class="row g-3">
+    <div class="col-md-8"><label class="form-label">Product Name *</label><input name="name" class="form-control" required></div>
+    <div class="col-md-4"><label class="form-label">SKU</label><input name="sku" class="form-control" placeholder="Optional"></div>
+    <div class="col-12"><label class="form-label">Description</label><textarea name="description" class="form-control" rows="2"></textarea></div>
+    <div class="col-md-3"><label class="form-label">Price (Rs) *</label><input name="price" type="number" step="0.01" class="form-control" required></div>
+    <div class="col-md-3"><label class="form-label">Stock (blank = unlimited)</label><input name="stock" type="number" class="form-control"></div>
+    <div class="col-md-3"><label class="form-label">Min Order Qty</label><input name="min_order_qty" type="number" value="1" class="form-control"></div>
+    <div class="col-md-3"><label class="form-label">Qty Step</label><input name="qty_increment" type="number" value="1" class="form-control"></div>
+    <div class="col-md-4"><label class="form-label">Low Stock Alert At</label><input name="low_stock_threshold" type="number" value="5" class="form-control"></div>
+    <div class="col-md-4"><label class="form-label">Category</label>
+      <select name="category_id" class="form-select"><option value="">-- none --</option><% (categories||[]).forEach(c=>{ %><option value="<%= c.id %>"><%= c.name %></option><% }) %></select>
+    </div>
+    <div class="col-md-4"><label class="form-label">Product Image</label><input type="file" name="image" accept="image/*" class="form-control"></div>
+    <div class="col-12"><%- await include('_bulk_pricing', { tiers: [], uid: 'add' }) %></div>
+    <div class="col-md-6"><div class="form-check"><input class="form-check-input" type="checkbox" name="is_featured" value="1"><label class="form-check-label">Show as Featured on homepage</label></div></div>
+  </div>
+</div><div class="modal-footer"><button class="btn btn-primary">Create Product</button></div>
+</form></div></div></div>
+
+<script>
+(function(){
+  function initBulk(root){
+    var toggle=root.querySelector('.bulk-toggle');
+    var body=root.querySelector('.bulk-body');
+    var rows=root.querySelector('.bulk-rows');
+    var tpl=root.querySelector('.bulk-row-tpl');
+    var hidden=root.querySelector('input[name="tiers"]');
+    var err=root.querySelector('.bulk-error');
+    function eachRow(fn){ rows.querySelectorAll('.bulk-row').forEach(fn); }
+    function addRow(q,p){
+      var node=tpl.content.firstElementChild.cloneNode(true);
+      if(q!=null&&q!=='') node.querySelector('.tier-qty').value=q;
+      if(p!=null&&p!=='') node.querySelector('.tier-price').value=p;
+      rows.appendChild(node);
+    }
+    function sync(){
+      body.style.display=toggle.checked?'':'none';
+      if(!toggle.checked){ hidden.value=''; return; }
+      var out=[];
+      eachRow(function(r){
+        var q=r.querySelector('.tier-qty').value.trim();
+        var p=r.querySelector('.tier-price').value.trim();
+        if(q===''&&p==='') return;
+        out.push({min_qty:q===''?null:Number(q), price:p===''?null:Number(p)});
+      });
+      hidden.value=JSON.stringify(out);
+    }
+    function validate(){
+      err.textContent='';
+      if(!toggle.checked) return true;
+      var msgs=[], seen={}, any=false;
+      eachRow(function(r){
+        var qv=r.querySelector('.tier-qty').value.trim();
+        var pv=r.querySelector('.tier-price').value.trim();
+        if(qv===''&&pv==='') return;
+        any=true;
+        if(qv===''||pv===''){ msgs.push('Fill in both the minimum quantity and price for every tier, or remove the empty tier.'); return; }
+        var q=Number(qv), p=Number(pv);
+        if(!Number.isInteger(q)||q<1) msgs.push('Minimum quantity must be a whole number of 1 or more.');
+        if(isNaN(p)||p<=0) msgs.push('Price per unit must be a number greater than 0.');
+        if(Number.isInteger(q)&&q>=1){ if(seen[q]) msgs.push('Duplicate minimum quantity '+q+'. Each tier must use a different quantity.'); seen[q]=true; }
+      });
+      if(!any) msgs.push('Add at least one quantity and price tier, or turn bulk pricing off.');
+      if(msgs.length){ err.textContent=msgs[0]; return false; }
+      sync();
+      return true;
+    }
+    toggle.addEventListener('change',function(){ if(this.checked && rows.querySelectorAll('.bulk-row').length===0) addRow(); sync(); });
+    root.addEventListener('click',function(e){
+      if(e.target.closest('.add-tier')){ addRow(); sync(); }
+      if(e.target.closest('.remove-tier')){
+        var r=e.target.closest('.bulk-row');
+        if(rows.querySelectorAll('.bulk-row').length<=1){ r.querySelector('.tier-qty').value=''; r.querySelector('.tier-price').value=''; }
+        else r.remove();
+        sync();
+      }
+    });
+    root.addEventListener('input',function(){ if(toggle.checked) sync(); });
+    var form=root.closest('form');
+    if(form) form.addEventListener('submit',function(e){ if(!validate()){ e.preventDefault(); e.stopPropagation(); body.scrollIntoView({block:'center'}); } });
+    sync();
+  }
+  document.querySelectorAll('[data-bulk]').forEach(initBulk);
+})();
+</script>

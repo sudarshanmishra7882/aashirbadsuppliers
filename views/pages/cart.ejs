@@ -1,0 +1,76 @@
+<div class="container py-3">
+  <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/">Home</a></li><li class="breadcrumb-item active">Cart</li></ol></nav>
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0">Shopping Cart</h4>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="/" class="btn btn-outline-secondary btn-sm rounded-pill"><i class="fa fa-home me-1"></i>Back to Home</a>
+      <a href="/shop" class="btn btn-outline-primary btn-sm rounded-pill"><i class="fa fa-arrow-left me-1"></i>Continue Shopping</a>
+    </div>
+  </div>
+  <% if(!items || items.length===0){ %>
+    <div class="text-center py-5 border rounded bg-light">
+      <i class="fa fa-shopping-cart fa-3x text-muted mb-3"></i>
+      <p>Your cart is empty</p>
+      <a href="/shop" class="btn btn-primary rounded-pill">Continue Shopping</a>
+      <a href="/" class="btn btn-outline-secondary rounded-pill ms-2">Back to Home</a>
+    </div>
+  <% } else { %>
+    <div class="row">
+      <div class="col-lg-8">
+        <div class="card">
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table align-middle mb-0">
+                <thead class="table-light"><tr><th>Product</th><th>Price</th><th>Qty</th><th>Subtotal</th><th></th></tr></thead>
+                <tbody>
+                  <% items.forEach(it=>{ %>
+                    <tr>
+                      <td>
+                        <div class="d-flex gap-2 align-items-center">
+                          <% if(it.product.image){ %><img src="<%= it.product.image.replace('../','/') %>" style="width:60px;height:60px;object-fit:contain" class="border rounded bg-light"><% } %>
+                          <div>
+                            <div class="fw-bold"><a href="/product/<%= it.product.slug %>" class="text-decoration-none"><%= it.product.name %></a></div>
+                            <div class="small text-muted">SKU: <%= it.product.sku %> | Min <%= it.product.min_order_qty %> | Step <%= it.product.qty_increment %></div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>₨ <%= Number(it.unitPrice).toFixed(2) %></td>
+                      <td>
+                        <form method="POST" action="/api/cart/update" class="d-flex gap-1">
+                          <input type="hidden" name="productId" value="<%= it.product.id %>">
+                          <input type="number" name="qty" value="<%= it.qty %>" min="<%= it.product.min_order_qty %>" step="<%= it.product.qty_increment %>" class="form-control form-control-sm" style="width:80px">
+                          <button class="btn btn-sm btn-outline-primary">Update</button>
+                        </form>
+                      </td>
+                      <td>₨ <%= Number(it.lineTotal).toFixed(2) %></td>
+                      <td>
+                        <form method="POST" action="/api/cart/remove"><input type="hidden" name="productId" value="<%= it.product.id %>"><button class="btn btn-sm btn-outline-danger"><i class="fa fa-trash"></i></button></form>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <a href="/shop" class="btn btn-outline-secondary rounded-pill"><i class="fa fa-arrow-left me-1"></i>Continue Shopping</a>
+          <a href="/" class="btn btn-outline-secondary rounded-pill"><i class="fa fa-home me-1"></i>Back to Home</a>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="card">
+          <div class="card-header fw-bold">Order Summary</div>
+          <div class="card-body">
+            <div class="d-flex justify-content-between"><span>Subtotal</span><span>₨ <%= Number(subtotal).toFixed(2) %></span></div>
+            <div class="d-flex justify-content-between"><span>Delivery</span><span>Calculated at checkout</span></div>
+            <hr>
+            <div class="d-flex justify-content-between fw-bold"><span>Total</span><span>₨ <%= Number(subtotal).toFixed(2) %></span></div>
+            <a href="/checkout" class="btn btn-primary w-100 rounded-pill mt-3">Proceed to Checkout</a>
+            <div class="small text-muted mt-2">Wholesale rules revalidated at checkout.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  <% } %>
+</div>

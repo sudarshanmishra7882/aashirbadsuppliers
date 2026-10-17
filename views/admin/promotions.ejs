@@ -1,0 +1,42 @@
+<div class="d-flex justify-content-between mb-3"><h4>Promotions</h4><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addPromo">Add Promo</button></div>
+<div class="card"><div class="table-responsive">
+<table class="table table-sm mb-0">
+<thead class="table-light"><tr><th>Code</th><th>Type</th><th>Value</th><th>Min Order</th><th>Uses</th><th>Active</th><th>Actions</th></tr></thead>
+<tbody>
+<% (promos||[]).forEach(p=>{ %>
+<tr><td><strong><%= p.code %></strong></td><td><%= p.discount_type %></td><td><%= p.discount_value %></td><td><%= p.min_order_value %></td><td><%= p.used_count %>/<%= p.max_uses||'∞' %></td><td><%= p.is_active?'Yes':'No' %></td>
+<td class="d-flex gap-1"><button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#edit-<%= p.id %>">Edit</button><form method="POST" action="/dashboard-admin/promotions/<%= p.id %>/delete" onsubmit="return confirm('Delete?')"><button class="btn btn-sm btn-outline-danger">Del</button></form></td></tr>
+<% }) %>
+<% if(!promos||!promos.length){ %><tr><td colspan="7" class="text-center text-muted p-3">No promotions</td></tr><% } %>
+</tbody>
+</table>
+</div></div>
+<% (promos||[]).forEach(p=>{ %>
+<div class="modal fade" id="edit-<%= p.id %>" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+<form method="POST" action="/dashboard-admin/promotions/<%= p.id %>/update">
+<div class="modal-header"><h6>Edit <%= p.code %></h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+<div class="modal-body">
+<input name="code" value="<%= p.code %>" class="form-control mb-2" required>
+<select name="discount_type" class="form-select mb-2"><option value="fixed" <%= p.discount_type==='fixed'?'selected':'' %>>Fixed</option><option value="percent" <%= p.discount_type==='percent'?'selected':'' %>>Percent</option></select>
+<input name="discount_value" type="number" step="0.01" value="<%= p.discount_value %>" class="form-control mb-2">
+<input name="min_order_value" type="number" step="0.01" value="<%= p.min_order_value %>" class="form-control mb-2">
+<input name="max_uses" type="number" value="<%= p.max_uses||'' %>" class="form-control mb-2" placeholder="Max uses">
+<input name="starts_at" type="datetime-local" value="<%= p.starts_at?new Date(p.starts_at).toISOString().slice(0,16):'' %>" class="form-control mb-2">
+<input name="ends_at" type="datetime-local" value="<%= p.ends_at?new Date(p.ends_at).toISOString().slice(0,16):'' %>" class="form-control mb-2">
+<div class="form-check"><input class="form-check-input" type="checkbox" name="is_active" value="1" <%= p.is_active?'checked':'' %>><label class="form-check-label">Active</label></div>
+</div><div class="modal-footer"><button class="btn btn-primary">Save</button></div>
+</form></div></div></div>
+<% }) %>
+<div class="modal fade" id="addPromo" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+<form method="POST" action="/dashboard-admin/promotions">
+<div class="modal-header"><h6>Add Promotion</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+<div class="modal-body">
+<input name="code" placeholder="Code e.g. SAVE10" class="form-control mb-2" required>
+<select name="discount_type" class="form-select mb-2"><option value="fixed">Fixed</option><option value="percent">Percent</option></select>
+<input name="discount_value" type="number" step="0.01" placeholder="Value" class="form-control mb-2">
+<input name="min_order_value" type="number" step="0.01" placeholder="Min order" class="form-control mb-2">
+<input name="max_uses" type="number" placeholder="Max uses (blank=∞)" class="form-control mb-2">
+<input name="starts_at" type="datetime-local" class="form-control mb-2"><input name="ends_at" type="datetime-local" class="form-control mb-2">
+<div class="form-check"><input class="form-check-input" type="checkbox" name="is_active" value="1" checked><label class="form-check-label">Active</label></div>
+</div><div class="modal-footer"><button class="btn btn-primary">Create</button></div>
+</form></div></div></div>

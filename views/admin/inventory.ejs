@@ -1,0 +1,36 @@
+<h4>Inventory</h4>
+<form method="POST" action="/dashboard-admin/inventory/adjust" class="card p-3 d-flex flex-row gap-2 mb-3">
+<select name="product_id" class="form-select" style="max-width:280px" required><option value="">Select product</option><% (products||[]).forEach(p=>{ %><option value="<%= p.id %>"><%= p.name %> (stock: <%= p.stock==null?'∞':p.stock %>)</option><% }) %></select>
+<input name="delta" type="number" placeholder="+/- qty" class="form-control" style="max-width:120px" required>
+<input name="reason" placeholder="Reason" class="form-control">
+<button class="btn btn-primary">Adjust</button>
+</form>
+<div class="row g-3">
+<div class="col-md-6">
+<div class="card"><div class="card-header">Low / Current Stock</div>
+<div class="table-responsive">
+<table class="table table-sm mb-0">
+<thead class="table-light"><tr><th>Product</th><th>Stock</th><th>Threshold</th></tr></thead>
+<tbody>
+<% (products||[]).forEach(p=>{ %>
+<tr class="<%= p.stock!=null && p.low_stock_threshold!=null && p.stock <= p.low_stock_threshold ? 'table-warning':'' %>"><td><%= p.name %></td><td><%= p.stock==null?'∞':p.stock %></td><td><%= p.low_stock_threshold||'-' %></td></tr>
+<% }) %>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="col-md-6">
+<div class="card"><div class="card-header">Recent Movements</div>
+<table class="table table-sm mb-0">
+<thead class="table-light"><tr><th>Product</th><th>Delta</th><th>Reason</th><th>Time</th></tr></thead>
+<tbody>
+<% (movements||[]).forEach(m=>{ %>
+<tr><td><%= m.name||m.product_id %></td><td class="<%= m.change_qty>0?'text-success':'text-danger' %>"><%= m.change_qty>0?'+':'' %><%= m.change_qty %></td><td class="small"><%= m.reason||'' %></td><td class="small"><%= m.created_at %></td></tr>
+<% }) %>
+<% if(!movements||!movements.length){ %><tr><td colspan="4" class="text-center text-muted p-3">No movements</td></tr><% } %>
+</tbody>
+</table>
+</div>
+</div>
+</div>

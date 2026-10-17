@@ -1,0 +1,52 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4>Dashboard</h4>
+  <span class="badge bg-primary">Today <%= new Date().toLocaleDateString() %></span>
+</div>
+<% if((stats.lowStock||0)>0){ %>
+  <div class="alert alert-warning d-flex justify-content-between align-items-center">
+    <div><i class="fa fa-exclamation-triangle me-1"></i> <strong><%= stats.lowStock %></strong> product(s) are low on stock.</div>
+    <a href="/dashboard-admin/inventory" class="btn btn-sm btn-warning">Manage Inventory</a>
+  </div>
+<% } %>
+<div class="row g-3">
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Total Orders</div><h4><%= stats.total ?? stats.totalOrders ?? 0 %></h4></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Products</div><h4><%= stats.activeProducts||0 %><span class="small text-muted"> / <%= stats.products||0 %></span></h4><div class="small text-muted">active / total</div></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Pending</div><h4 class="text-warning"><%= stats.pending %></h4></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Confirmed</div><h4 class="text-info"><%= stats.confirmed %></h4></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Processing</div><h4 class="text-primary"><%= stats.processing %></h4></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Shipped</div><h4><%= stats.shipped %></h4></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Delivered</div><h4 class="text-success"><%= stats.delivered %></h4></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Cancelled</div><h4 class="text-danger"><%= stats.cancelled %></h4></div></div></div>
+  <div class="col-md-12"><div class="card"><div class="card-body"><div class="small text-muted">Revenue (non-cancelled)</div><h4>₨ <%= Number(stats.revenue||0).toFixed(2) %></h4><div class="small text-muted">Paid: ₨ <%= Number(stats.paid||0).toFixed(2) %> | Outstanding: ₨ <%= Number(stats.outstanding||0).toFixed(2) %></div></div></div></div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between">Recent Orders <span class="badge bg-light text-dark"><%= recentOrders.length %></span></div>
+      <div class="card-body p-0">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Ref</th><th>Status</th><th>Total</th><th></th></tr></thead>
+          <tbody>
+            <% (recentOrders||[]).forEach(o=>{ %><tr><td><a href="/dashboard-admin/orders/<%= o.id %>"><%= o.order_ref %></a></td><td><span class="badge bg-secondary"><%= o.status %></span></td><td>Rs<%= Number(o.total).toFixed(2) %></td><td class="small text-muted"><%= o.created_at %></td></tr><% }) %>
+            <% if(!recentOrders||recentOrders.length===0){ %><tr><td colspan="4" class="text-center small text-muted py-3">No orders yet</td></tr><% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header">Recent Activity <span class="badge bg-light text-dark"><%= (recentLogs||audit||[]).length %></span></div>
+      <div class="card-body p-0">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Time</th><th>Admin</th><th>Action</th><th>Details</th></tr></thead>
+          <tbody>
+            <% (recentLogs||audit||[]).forEach(a=>{ %><tr><td class="small"><%= a.created_at %></td><td><%= a.username||'-' %></td><td><%= a.action %></td><td class="small"><%= a.details||'' %></td></tr><% }) %>
+            <% if(!(recentLogs||audit||[]) || (recentLogs||audit||[]).length===0){ %><tr><td colspan="4" class="text-center small text-muted py-3">No activity</td></tr><% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

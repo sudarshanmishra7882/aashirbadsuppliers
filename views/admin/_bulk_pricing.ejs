@@ -1,0 +1,60 @@
+<%
+  // Reusable Bulk / Wholesale pricing editor.
+  // Locals: tiers (array of {min_qty, price}), uid (unique string per form).
+  var _tiers = (typeof tiers !== 'undefined' && Array.isArray(tiers)) ? tiers : [];
+  var _uid = (typeof uid !== 'undefined' && uid != null) ? String(uid) : 'x';
+  var _hasTiers = _tiers.length > 0;
+  var _rows = _hasTiers ? _tiers : [];
+%>
+<div class="col-12 bulk-pricing" data-bulk>
+  <div class="form-check form-switch">
+    <input class="form-check-input bulk-toggle" type="checkbox" role="switch"
+           id="bulk_enabled_<%= _uid %>" <%= _hasTiers ? 'checked' : '' %>>
+    <label class="form-check-label fw-semibold" for="bulk_enabled_<%= _uid %>">Enable Bulk / Wholesale Pricing</label>
+  </div>
+
+  <div class="bulk-body border rounded p-2 p-md-3 mt-2 bg-light" style="<%= _hasTiers ? '' : 'display:none' %>">
+    <p class="form-text mb-2">
+      Use this when the shop should charge a <strong>lower price per unit</strong> for customers who buy a
+      minimum quantity &mdash; for example, 10 units at Rs 90 each instead of the normal price. Leave it off to
+      simply use the normal product price above. You can add as many quantity breaks as you need.
+    </p>
+    <div class="bulk-rows">
+      <% _rows.forEach(function(t){ %>
+      <div class="row g-2 align-items-end bulk-row mb-2">
+        <div class="col-12 col-md-5">
+          <label class="form-label small mb-1">Minimum Quantity</label>
+          <input type="number" min="1" step="1" class="form-control form-control-sm tier-qty" value="<%= t.min_qty %>" placeholder="e.g. 10">
+        </div>
+        <div class="col-12 col-md-5">
+          <label class="form-label small mb-1">Price per Unit (Rs)</label>
+          <input type="number" min="0" step="0.01" class="form-control form-control-sm tier-price" value="<%= t.price %>" placeholder="e.g. 90">
+        </div>
+        <div class="col-12 col-md-2">
+          <button type="button" class="btn btn-sm btn-outline-danger remove-tier w-100">Remove</button>
+        </div>
+      </div>
+      <% }); %>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-primary add-tier"><i class="fa fa-plus me-1"></i>Add Another Price Tier</button>
+    <div class="bulk-error text-danger small mt-2"></div>
+  </div>
+
+  <input type="hidden" name="tiers" value="<%= _hasTiers ? JSON.stringify(_rows.map(function(t){return {min_qty:t.min_qty, price:t.price};})) : '' %>">
+
+  <template class="bulk-row-tpl">
+    <div class="row g-2 align-items-end bulk-row mb-2">
+      <div class="col-12 col-md-5">
+        <label class="form-label small mb-1">Minimum Quantity</label>
+        <input type="number" min="1" step="1" class="form-control form-control-sm tier-qty" placeholder="e.g. 10">
+      </div>
+      <div class="col-12 col-md-5">
+        <label class="form-label small mb-1">Price per Unit (Rs)</label>
+        <input type="number" min="0" step="0.01" class="form-control form-control-sm tier-price" placeholder="e.g. 90">
+      </div>
+      <div class="col-12 col-md-2">
+        <button type="button" class="btn btn-sm btn-outline-danger remove-tier w-100">Remove</button>
+      </div>
+    </div>
+  </template>
+</div>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Order <%= order.order_ref %> | Aashirbad Suppliers</title>
+<style>
+  body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:24px}
+  h1,h2,h3{margin:0 0 6px}
+  .muted{color:#666}
+  .row{display:flex;justify-content:space-between;gap:24px}
+  table{width:100%;border-collapse:collapse;margin-top:16px}
+  th,td{border:1px solid #ccc;padding:6px 8px;text-align:left;font-size:14px}
+  th{background:#f2f2f2}
+  .right{text-align:right}
+  .totals{margin-top:12px;width:280px;margin-left:auto;font-size:14px}
+  .totals div{display:flex;justify-content:space-between;padding:3px 0}
+  .totals .grand{border-top:2px solid #111;font-weight:bold;font-size:16px;margin-top:4px;padding-top:6px}
+  @media print{ .noprint{display:none} }
+</style>
+</head>
+<body>
+  <div class="row">
+    <div>
+      <h1><%= settings.store_name || 'Aashirbad Suppliers' %></h1>
+      <div class="muted"><%= settings.store_address || '' %></div>
+      <div class="muted">Phone: <%= settings.store_phone || '' %> &middot; <%= settings.store_email || '' %></div>
+    </div>
+    <div class="right">
+      <h2>Order</h2>
+      <div><strong><%= order.order_ref %></strong></div>
+      <div class="muted">Date: <%= order.created_at %></div>
+      <div class="muted">Status: <%= order.status %></div>
+      <div class="muted">Payment: <%= order.payment_method %> / <%= order.payment_status %></div>
+    </div>
+  </div>
+
+  <hr>
+  <div class="row">
+    <div>
+      <h3>Bill / Ship To</h3>
+      <div><%= order.customer_name %></div>
+      <div><%= order.customer_address %>, <%= order.customer_city %></div>
+      <% if(order.customer_landmark){ %><div class="muted">Landmark: <%= order.customer_landmark %></div><% } %>
+      <div>Phone: <%= order.customer_phone %><%= order.customer_phone2 ? ' / '+order.customer_phone2 : '' %></div>
+      <% if(order.customer_email){ %><div class="muted"><%= order.customer_email %></div><% } %>
+    </div>
+  </div>
+
+  <table>
+    <thead><tr><th>#</th><th>Product</th><th>SKU</th><th class="right">Qty</th><th class="right">Unit</th><th class="right">Line</th></tr></thead>
+    <tbody>
+      <% items.forEach((it,i)=>{ %>
+        <tr><td><%= i+1 %></td><td><%= it.product_name %></td><td><%= it.sku||'-' %></td><td class="right"><%= it.qty %></td><td class="right">Rs <%= Number(it.unit_price).toFixed(2) %></td><td class="right">Rs <%= Number(it.line_total).toFixed(2) %></td></tr>
+      <% }) %>
+    </tbody>
+  </table>
+
+  <div class="totals">
+    <div><span>Subtotal</span><span>Rs <%= Number(order.subtotal).toFixed(2) %></span></div>
+    <div><span>Delivery</span><span>Rs <%= Number(order.delivery_fee).toFixed(2) %></span></div>
+    <div><span>Discount</span><span>- Rs <%= Number(order.discount).toFixed(2) %></span></div>
+    <div class="grand"><span>Total</span><span>Rs <%= Number(order.total).toFixed(2) %></span></div>
+    <div><span>Paid</span><span>Rs <%= Number(order.amount_paid).toFixed(2) %></span></div>
+    <div><span>Balance</span><span>Rs <%= Number(order.total - order.amount_paid).toFixed(2) %></span></div>
+  </div>
+
+  <p class="muted" style="margin-top:24px">Thank you for your order. We accept bulk orders only. Delivery all over Nepal.</p>
+
+  <div class="noprint" style="margin-top:20px">
+    <button onclick="window.print()">Print</button>
+    <a href="/dashboard-admin/orders/<%= order.id %>">Back to order</a>
+  </div>
+  <script>window.addEventListener('load',()=>{ setTimeout(()=>window.print(),300); });</script>
+</body>
+</html>

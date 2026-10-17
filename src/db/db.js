@@ -237,6 +237,11 @@ async function createPostgres() {
 
 async function getDb() {
   if (dbInstance) return dbInstance;
+  // Never silently fall back to SQLite in production: a missing DATABASE_URL
+  // would otherwise create an empty local database and mask config errors.
+  if (process.env.NODE_ENV === 'production' && !isPostgres()) {
+    throw new Error('Production requires PostgreSQL: set DATABASE_URL (and DB_TYPE=postgres). Refusing to fall back to SQLite.');
+  }
   if (!dbPromise) {
     dbPromise = (isPostgres() ? createPostgres() : createSqlite())
       .then((db) => { dbInstance = db; return db; })

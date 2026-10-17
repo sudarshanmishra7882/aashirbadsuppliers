@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
+    "build": "node --check server.js",
     "migrate": "node src/db/migrate.js",
     "seed": "node src/db/seed.js",
     "bootstrap": "node src/db/bootstrap-admin.js",

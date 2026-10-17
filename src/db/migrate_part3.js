@@ -9,6 +9,9 @@
 // see data through the Express server's own validated routes, never raw DB.
 
 async function migratePart3(db) {
+  // RLS / grant hardening only applies to PostgreSQL. Skip entirely on SQLite
+  // so we never query PostgreSQL system catalogs (pg_class) through SQLite.
+  if (!db || db.dialect !== 'postgres') return;
   let tables = [];
   try {
     tables = (await db.all(`

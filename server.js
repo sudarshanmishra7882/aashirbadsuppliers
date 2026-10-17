@@ -51,10 +51,10 @@ app.use(session({
   }
 }));
 
-// static
-app.use('/images', express.static(path.join(__dirname,'images')));
-app.use('/styles', express.static(path.join(__dirname,'styles')));
-app.use('/scripts', express.static(path.join(__dirname,'scripts')));
+// static (assets live under public/ so Vercel's CDN serves them)
+app.use('/images', express.static(path.join(__dirname,'public','images')));
+app.use('/styles', express.static(path.join(__dirname,'public','styles')));
+app.use('/scripts', express.static(path.join(__dirname,'public','scripts')));
 app.use('/uploads', express.static(path.join(__dirname,'uploads'), {
   setHeaders:(res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
@@ -134,4 +134,8 @@ async function start(){
   app.listen(PORT, ()=>console.log(`Aashirbad Suppliers running on http://localhost:${PORT}`));
 }
 if(require.main===module) start();
-module.exports={app, setFlash};
+// Export the Express app itself so Vercel's Express preset recognizes `server.js`
+// as the deployment entry point. `app`/`setFlash` remain attached for local tooling.
+module.exports=app;
+module.exports.app=app;
+module.exports.setFlash=setFlash;

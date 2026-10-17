@@ -38,8 +38,8 @@ if(sessionSecret.generated){
   process.env.SESSION_SECRET=sessionSecret.secret;
 }
 
-app.use(session({
-  secret: sessionSecret.secret,
+const sessionOptions={
+  secret:sessionSecret.secret,
   resave:false,
   saveUninitialized:false,
   proxy:true,
@@ -49,7 +49,31 @@ app.use(session({
     sameSite: process.env.SESSION_SAMESITE||'lax',
     maxAge: 7*24*60*60*1000
   }
-}));
+};
+
+// Serverless (Vercel) runs many short-lived instances, so the default in-memory
+// session store loses the CSRF token and admin login between requests. When a
+// Postgres database is configured, persist sessions there instead. Local/dev
+// (SQLite) keeps the default in-memory store.
+if(require('./src/db/db').isPostgres()){
+  try{
+    const pg=require('pg');
+    const PgStore=require('connect-pg-simple')(session);
+    const pool=new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+      ssl:{rejectUnauthorized:false},
+      max: 2,
+      idleTimeoutMillis: 30000,
+    });
+    pool.on('error', (e)=>console.error('[session] pg pool error:', e.message));
+    sessionOptions.store=new PgStore({ pool, tableName:'user_sessions', createTableIfMissing:true });
+    console.log('[session] using PostgreSQL session store');
+  }catch(e){
+    console.error('[session] failed to configure PostgreSQL session store, falling back to in-memory:', e.message);
+  }
+}
+
+app.use(session(sessionOptions));
 
 // static (assets live under public/ so Vercel's CDN serves them)
 app.use('/images', express.static(path.join(__dirname,'public','images')));

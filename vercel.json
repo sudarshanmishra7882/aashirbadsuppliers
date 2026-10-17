@@ -4,7 +4,7 @@
   "buildCommand": "npm run build",
   "functions": {
     "server.js": {
-      "includeFiles": ["views/**", "index.html"]
+      "includeFiles": "{views/**,index.html}"
     }
   }
 }

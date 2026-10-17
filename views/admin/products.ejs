@@ -37,7 +37,7 @@
 <td class="small"><%= p.sku||'-' %></td>
 <td>₨ <%= Number(p.price).toFixed(2) %></td>
 <td><%= p.stock==null?'∞':p.stock %> <% if(p.stock!=null && p.low_stock_threshold!=null && p.stock<=p.low_stock_threshold){ %><span class="badge bg-warning text-dark">Low</span><% } %></td>
-<td><%= p.is_archived?'<span class="badge bg-dark">Archived</span>':(p.is_hidden?'<span class="badge bg-secondary">Hidden</span>':(p.is_active?'<span class="badge bg-success">Active</span>':'<span class="badge bg-secondary">Inactive</span>')) %></td>
+<td><%- p.is_archived?'<span class="badge bg-dark">Archived</span>':(p.is_hidden?'<span class="badge bg-secondary">Hidden</span>':(p.is_active?'<span class="badge bg-success">Active</span>':'<span class="badge bg-secondary">Inactive</span>')) %></td>
 <td class="d-flex gap-1 flex-wrap">
 <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#edit-<%= p.id %>">Edit</button>
 <form method="POST" action="/dashboard-admin/products/<%= p.id %>/duplicate"><button class="btn btn-sm btn-outline-secondary" title="Duplicate">Copy</button></form>

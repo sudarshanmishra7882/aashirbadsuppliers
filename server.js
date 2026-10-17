@@ -70,6 +70,11 @@ app.set('views', path.join(__dirname,'views'));
 // per-request DB context (transaction ownership) — must precede routes
 app.use(require('./src/db/db').dbMiddleware);
 
+// Multipart upload bodies must be parsed before the CSRF check so the hidden
+// `_csrf` field is readable. Only the upload routes are pre-parsed; every other
+// path keeps the strict, body-less default.
+app.use('/dashboard-admin/products', require('./src/middleware/upload').preparseMultipart);
+
 // CSRF protection for all state-changing requests
 app.use(require('./src/middleware/csrf').csrfProtection);
 

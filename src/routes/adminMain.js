@@ -1,9 +1,9 @@
 const express=require('express');
-const multer=require('multer');
 const path=require('path');
 const {getDb}=require('../db/db');
 const {renderAdmin}=require('../utils/render');
 const {requireAdmin}=require('../middleware/auth');
+const {uploadedFile}=require('../middleware/upload');
 const {slugify}=require('../utils/helpers');
 const {saveImage}=require('../utils/storage');
 const {updateOrderStatus}=require('../services/orderService');
@@ -48,8 +48,6 @@ async function audit(db,req,action,entity,entityId,details){
   await db.run('INSERT INTO audit_logs(admin_id,action,entity,entity_id,details,ip) VALUES(?,?,?,?,?,?)',
     [req.session.adminId,action,entity,entityId==null?null:String(entityId),details||null,ipOf(req)]);
 }
-
-const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:5*1024*1024},fileFilter:(r,f,cb)=>{if(f.mimetype.startsWith('image/'))cb(null,true);else cb(new Error('Only images allowed'));}});
 
 // ---------------------------------------------------------------- dashboard
 router.get('/',async(req,res,next)=>{
@@ -104,7 +102,7 @@ router.get('/products',async(req,res,next)=>{
     await renderAdmin(res,'products',{title:'Products',products,categories:cats,q,status,category},'products');
   }catch(e){next(e);}
 });
-router.post('/products',upload.single('image'),async(req,res,next)=>{
+router.post('/products',async(req,res,next)=>{
   try{
     const {name,sku,description,price,stock,category_id,min_order_qty,qty_increment,low_stock_threshold}=req.body;
     if(!name||name.trim().length<2){ flash(req,'danger','Product name is required.'); return res.redirect('/dashboard-admin/products'); }
@@ -115,31 +113,33 @@ router.post('/products',upload.single('image'),async(req,res,next)=>{
     const skuVal=sku?sku.trim():null;
     if(skuVal){const ex=await db.get('SELECT id FROM products WHERE sku=?',[skuVal]);if(ex){ flash(req,'danger','That SKU is already used by another product.'); return res.redirect('/dashboard-admin/products'); }}
     const slug=slugify(name)+'-'+Date.now().toString(36);
+    const file=uploadedFile(req,'image');
     let imgPath=null;
-    if(req.file){
-      try{ imgPath=await saveImage(req.file); }
+    if(file){
+      try{ imgPath=await saveImage(file); }
       catch(err){ flash(req,'danger','Image upload failed: '+err.message); return res.redirect('/dashboard-admin/products'); }
     }
     const r=await db.run('INSERT INTO products(slug,name,sku,description,price,stock,category_id,min_order_qty,qty_increment,low_stock_threshold,is_featured,is_active,image) VALUES(?,?,?,?,?,?,?,?,?,?,?,1,?)',
       [slug,name.trim(),skuVal,description||'',numOr(price,0),stock?intOr(stock,0):null,category_id||null,intOr(min_order_qty,1),intOr(qty_increment,1),low_stock_threshold?intOr(low_stock_threshold,null):null,bool(req.body.is_featured),imgPath]);
     const pid=r.lastID;
-    if(req.file) await db.run('INSERT INTO product_images(product_id,image_path,sort_order) VALUES(?,?,0)',[pid,imgPath]);
+    if(file) await db.run('INSERT INTO product_images(product_id,image_path,sort_order) VALUES(?,?,0)',[pid,imgPath]);
     for(const t of tierCheck.tiers) await db.run('INSERT INTO tiered_prices(product_id,min_qty,price) VALUES(?,?,?)',[pid,t.min_qty,t.price]);
     await audit(db,req,'create','products',pid,name.trim());
     flash(req,'success','Product created.');
     res.redirect('/dashboard-admin/products');
   }catch(e){next(e);}
 });
-router.post('/products/:id/update',upload.single('image'),async(req,res,next)=>{
+router.post('/products/:id/update',async(req,res,next)=>{
   try{
     const db=await getDb(); const id=intOr(req.params.id);
     const {name,sku,description,price,stock,category_id,min_order_qty,qty_increment,low_stock_threshold}=req.body;
     if(!name||name.trim().length<2){ flash(req,'danger','Product name is required.'); return res.redirect('/dashboard-admin/products'); }
     const tierCheck=parseTiersInput(req.body.tiers);
     if(tierCheck.error){ flash(req,'danger',tierCheck.error); return res.redirect('/dashboard-admin/products'); }
+    const file=uploadedFile(req,'image');
     let imgPath=null;
-    if(req.file){
-      try{ imgPath=await saveImage(req.file); }
+    if(file){
+      try{ imgPath=await saveImage(file); }
       catch(err){ flash(req,'danger','Image upload failed: '+err.message); return res.redirect('/dashboard-admin/products'); }
     }
     if(imgPath){
@@ -405,7 +405,7 @@ router.post('/shipping',async(req,res,next)=>{
   res.redirect('/dashboard-admin/shipping');}catch(e){next(e);}
 });
 router.post('/shipping/:id/update',async(req,res,next)=>{
-  try{const db=await getDb();const {name,fee,is_active}=req.body;await db.run('UPDATE delivery_areas SET name=?,fee=?,is_active=? WHERE id=?',[name.trim(),numOr(fee,0),bool(is_active),intOr(req.params.id)]);
+  try{const db=await getDb();const {name,fee,is_active}=req.body;if(!name||!name.trim()){flash(req,'danger','Area name is required.');return res.redirect('/dashboard-admin/shipping');}await db.run('UPDATE delivery_areas SET name=?,fee=?,is_active=? WHERE id=?',[name.trim(),numOr(fee,0),bool(is_active),intOr(req.params.id)]);
   await audit(db,req,'update','delivery_areas',req.params.id,name.trim());
   flash(req,'success','Delivery area updated.');
   res.redirect('/dashboard-admin/shipping');}catch(e){next(e);}
@@ -433,6 +433,7 @@ router.post('/promotions',async(req,res,next)=>{
 });
 router.post('/promotions/:id/update',async(req,res,next)=>{
   try{const db=await getDb();const {code,discount_type,discount_value,min_order_value,max_uses,starts_at,ends_at,is_active}=req.body;
+  if(!code||!code.trim()){flash(req,'danger','Promo code is required.');return res.redirect('/dashboard-admin/promotions');}
   await db.run('UPDATE promotions SET code=?,discount_type=?,discount_value=?,min_order_value=?,max_uses=?,starts_at=?,ends_at=?,is_active=? WHERE id=?',[code.trim().toUpperCase(),discount_type,numOr(discount_value,0),numOr(min_order_value,0),max_uses?intOr(max_uses,null):null,starts_at||null,ends_at||null,bool(is_active),intOr(req.params.id)]);
   await audit(db,req,'update','promotions',req.params.id,code);
   flash(req,'success','Promotion updated.');

@@ -50,7 +50,13 @@ async function saveImage(file) {
       contentType: file.mimetype || 'application/octet-stream',
       upsert: false,
     });
-    if (error) throw new Error(error.message);
+    if (error) {
+      const msg = error.message || String(error);
+      if (/bucket.*not found|does not exist/i.test(msg)) {
+        throw new Error('Supabase storage bucket not found. Create bucket "' + sb.bucket + '" and make it public (or set SUPABASE_STORAGE_BUCKET).');
+      }
+      throw new Error(msg);
+    }
     return sb.client.storage.from(sb.bucket).getPublicUrl(filename).data.publicUrl;
   }
 

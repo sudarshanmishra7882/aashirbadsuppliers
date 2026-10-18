@@ -122,7 +122,7 @@ async function createPostgres() {
     let s = sql;
     // datetime('now') / datetime("now")
     s = s.replace(/datetime\(\s*['"]now['"]\s*\)/gi,
-      "to_char(now() at time zone 'utc','YYYY-MM-DD HH24:MI:SS')");
+      "to_char(now() at time zone 'Asia/Kathmandu','YYYY-MM-DD HH24:MI:SS')");
     // INSERT OR IGNORE -> INSERT ... ON CONFLICT DO NOTHING
     if (/insert\s+or\s+ignore/i.test(s)) {
       s = s.replace(/insert\s+or\s+ignore\s+into/i, 'INSERT INTO');
@@ -140,7 +140,7 @@ async function createPostgres() {
     s = s.replace(/PRAGMA[^;]*;?/gi, '');
     s = s.replace(/integer\s+primary\s+key\s+auto_?increment/gi, 'BIGSERIAL PRIMARY KEY');
     s = s.replace(/datetime\(\s*['"]now['"]\s*\)/gi,
-      "to_char(now() at time zone 'utc','YYYY-MM-DD HH24:MI:SS')");
+      "to_char(now() at time zone 'Asia/Kathmandu','YYYY-MM-DD HH24:MI:SS')");
     s = s.replace(/\bREAL\b/g, 'DOUBLE PRECISION');
     return s;
   }

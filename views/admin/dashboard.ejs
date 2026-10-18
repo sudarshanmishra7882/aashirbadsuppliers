@@ -1,6 +1,6 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h4>Dashboard</h4>
-  <span class="badge bg-primary">Today <%= new Date().toLocaleDateString() %></span>
+  <span class="badge bg-primary">Today <%= new Date().toLocaleDateString('en-US',{timeZone:'Asia/Kathmandu'}) %></span>
 </div>
 <% if((stats.lowStock||0)>0){ %>
   <div class="alert alert-warning d-flex justify-content-between align-items-center">
